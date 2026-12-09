@@ -1,0 +1,28 @@
+{
+  "name": "meet-pilot",
+  "version": "0.1.0",
+  "description": "Pilot app comparing LiveKit Cloud and Zoom Video SDK call quality",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "build": "node build.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "jsonwebtoken": "^9.0.3",
+    "livekit-server-sdk": "^2.20.2",
+    "mysql2": "^3.26.4"
+  },
+  "devDependencies": {
+    "@zoom/videosdk": "^2.6.10",
+    "esbuild": "^0.28.2",
+    "livekit-client": "^2.26.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pilot results: LiveKit vs Zoom</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { padding: 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 32px; background: var(--panel); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .better { color: #4ade80; font-weight: 700; }
+    .note { color: var(--muted); font-size: 13px; }
+    h2 { margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Pilot results: LiveKit vs Zoom</h1>
+    <p class="note" id="generated"></p>
+
+    <h2>Side by side</h2>
+    <table id="compare"><thead><tr><th>Measure</th><th>LiveKit</th><th>Zoom</th></tr></thead><tbody></tbody></table>
+    <p class="note">Green marks the better value. Ratings are from participants (1 to 5). Network numbers are each SDK's own measurements: LiveKit's come from WebRTC browser stats and Zoom's from its SDK, so treat small differences with care. Ratings from blind-test rooms are the fairest comparison.</p>
+
+    <h2>By network type</h2>
+    <table id="network"><thead><tr><th>Network</th><th>Provider</th><th>Sessions</th><th>Overall rating</th><th>Video loss %</th><th>Delay ms</th></tr></thead><tbody></tbody></table>
+
+    <h2>Latest comments</h2>
+    <table id="comments"><thead><tr><th>Comment</th><th>Provider</th><th>Overall</th><th>When</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <script>
+    const ROWS = [
+      ['sessions', 'Participant sessions', null],
+      ['rooms', 'Rooms (calls)', null],
+      ['total_minutes', 'Total minutes', null],
+      ['ratings', 'Ratings received', null],
+      ['avg_overall_rating', 'Overall rating', 'high'],
+      ['avg_audio_rating', 'Audio rating', 'high'],
+      ['avg_video_rating', 'Video rating', 'high'],
+      ['avg_join_ms', 'Time to join (ms)', 'low'],
+      ['avg_rtt_ms', 'Delay / RTT (ms)', 'low'],
+      ['avg_jitter_ms', 'Jitter (ms)', 'low'],
+      ['avg_video_loss_pct', 'Video packet loss (%)', 'low'],
+      ['avg_audio_loss_pct', 'Audio packet loss (%)', 'low'],
+      ['avg_fps', 'Received frame rate', 'high'],
+      ['avg_height', 'Received resolution (p)', 'high'],
+      ['freezes_per_min', 'Video freezes / min (LiveKit only)', 'low'],
+    ];
+
+    const cell = (text, cls) => {
+      const td = document.createElement('td');
+      td.textContent = text == null ? '–' : text;
+      if (cls) td.className = cls;
+      return td;
+    };
+
+    fetch('/results/data', { credentials: 'same-origin' })
+      .then((r) => { if (!r.ok) throw new Error('Could not load results (' + r.status + ')'); return r.json(); })
+      .then((data) => {
+        document.getElementById('generated').textContent = 'Updated ' + new Date(data.generatedAt).toLocaleString();
+        const by = Object.fromEntries(data.byProvider.map((r) => [r.provider, r]));
+        const lk = by.livekit || {}, zm = by.zoom || {};
+        const tbody = document.querySelector('#compare tbody');
+        ROWS.forEach(([key, label, better]) => {
+          const a = lk[key] == null ? null : Number(lk[key]);
+          const b = zm[key] == null ? null : Number(zm[key]);
+          let ca = '', cb = '';
+          if (better && a != null && b != null && a !== b) {
+            const aWins = better === 'high' ? a > b : a < b;
+            ca = aWins ? 'better' : ''; cb = aWins ? '' : 'better';
+          }
+          const tr = document.createElement('tr');
+          tr.append(cell(label), cell(a, ca), cell(b, cb));
+          tbody.appendChild(tr);
+        });
+
+        const nb = document.querySelector('#network tbody');
+        data.byNetwork.forEach((r) => {
+          const tr = document.createElement('tr');
+          tr.append(cell(r.network_type), cell(r.provider), cell(r.sessions), cell(r.avg_overall_rating), cell(r.avg_video_loss_pct), cell(r.avg_rtt_ms));
+          nb.appendChild(tr);
+        });
+
+        const cb = document.querySelector('#comments tbody');
+        data.comments.forEach((r) => {
+          const tr = document.createElement('tr');
+          tr.append(cell(r.comment), cell(r.provider), cell(r.overall), cell(new Date(r.created_at).toLocaleString()));
+          cb.appendChild(tr);
+        });
+      })
+      .catch((e) => { document.getElementById('generated').textContent = e.message; });
+  </script>
+</body>
+</html>

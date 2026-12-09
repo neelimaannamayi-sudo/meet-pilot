@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeetSpace pilot: call quality test</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Lobby -->
+  <main id="lobby" class="card" hidden>
+    <h1>Call quality test</h1>
+    <p class="lead">Join a short test call, then rate how it sounded and looked. Share the invite link so others join the same room.</p>
+    <form id="join-form">
+      <label class="field">Your name
+        <input id="name" maxlength="50" required autocomplete="name">
+      </label>
+      <label class="field">Room code
+        <input id="room" maxlength="40" required pattern="[a-zA-Z0-9_\-]{3,40}" title="3 to 40 letters, numbers, - or _">
+      </label>
+      <fieldset class="providers">
+        <legend>Video system <span class="hint">(the first person in a room decides; others follow)</span></legend>
+        <label><input type="radio" name="provider" value="livekit" checked> LiveKit</label>
+        <label><input type="radio" name="provider" value="zoom"> Zoom</label>
+        <label><input type="radio" name="provider" value="blind"> Blind test <span class="hint">(random, hidden until you rate)</span></label>
+      </fieldset>
+      <p class="consent">This test stores your name, browser type, network type and call-quality numbers (such as delay and packet loss). Audio and video are <strong>not</strong> recorded. By joining you agree to this.</p>
+      <button id="join-btn" class="primary" type="submit">Join test call</button>
+      <p id="lobby-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- Call -->
+  <section id="call" hidden>
+    <header class="bar">
+      <span id="room-label"></span>
+      <span id="provider-label" class="pill"></span>
+      <span id="count"></span>
+      <button id="btn-copy" class="ghost">Copy invite link</button>
+    </header>
+    <video-player-container id="grid"></video-player-container>
+    <div id="audio-sink" hidden></div>
+    <button id="enable-audio" class="primary floating" hidden>Click to enable sound</button>
+    <aside id="stats" class="stats" hidden>
+      <div><span>Delay (RTT)</span><b id="stat-rtt">–</b></div>
+      <div><span>Video loss</span><b id="stat-loss">–</b></div>
+      <div><span>Audio loss</span><b id="stat-aloss">–</b></div>
+      <div><span>Frame rate</span><b id="stat-fps">–</b></div>
+      <div><span>Resolution</span><b id="stat-res">–</b></div>
+      <div><span>Network</span><b id="stat-quality">–</b></div>
+    </aside>
+    <footer class="bar controls">
+      <button id="btn-mic">Mute</button>
+      <button id="btn-cam">Stop video</button>
+      <button id="btn-share">Share screen</button>
+      <button id="btn-stats" class="ghost">Stats</button>
+      <button id="btn-leave" class="danger">Leave</button>
+    </footer>
+  </section>
+
+  <!-- Rating -->
+  <main id="rating" class="card" hidden>
+    <h1>How was the call?</h1>
+    <p id="rating-note" class="lead"></p>
+    <form id="rating-form">
+      <div class="rate-row"><span>Audio quality</span><div class="stars" data-key="audio"></div></div>
+      <div class="rate-row"><span>Video quality</span><div class="stars" data-key="video"></div></div>
+      <div class="rate-row"><span>Overall</span><div class="stars" data-key="overall"></div></div>
+      <label class="field">Anything that went wrong? (optional)
+        <textarea id="comment" maxlength="1000" rows="3" placeholder="e.g. voice cut out twice, video froze when I moved"></textarea>
+      </label>
+      <button class="primary" type="submit">Send rating</button>
+      <p id="rating-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="thanks" class="card" hidden>
+    <h1>Thank you</h1>
+    <p id="reveal" class="lead"></p>
+    <button id="again" class="primary">Join another call</button>
+  </main>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
