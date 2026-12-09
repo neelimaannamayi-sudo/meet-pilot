@@ -115,7 +115,7 @@ function zoomSignature(room, isHost) {
 // Keep every participant of a room on the same provider.
 // Safe when several people open the same new room at once: only one insert or takeover wins,
 // and everyone else reads the winner's choice.
-async function resolveRoom(roomCode, requested) {
+async function resolveRoom(roomCode, requested, attempt = 0) {
   const blind = requested === 'blind';
   const options = Object.keys(enabled).filter((p) => enabled[p]);
   const provider = blind ? options[crypto.randomInt(options.length)] : requested;
@@ -137,12 +137,15 @@ async function resolveRoom(roomCode, requested) {
   }
 
   // Expired, or its provider is no longer configured: take the room over, unless someone just did.
+  // The WHERE clause re-checks staleness in the database, so only one request can win.
   const [upd] = await pool.query(
-    'UPDATE rooms SET provider = ?, blind = ?, created_at = UTC_TIMESTAMP() WHERE room_code = ? AND provider = ? AND created_at = ?',
-    [provider, blind ? 1 : 0, roomCode, existing.provider, existing.created_at],
+    `UPDATE rooms SET provider = ?, blind = ?, created_at = UTC_TIMESTAMP()
+     WHERE room_code = ? AND (created_at < UTC_TIMESTAMP() - INTERVAL ? SECOND OR provider NOT IN (?))`,
+    [provider, blind ? 1 : 0, roomCode, Math.round(cfg.roomTtlHours * 3600), options],
   );
   if (upd.affectedRows === 1) return { provider, blind, created: true };
-  return resolveRoom(roomCode, requested);
+  if (attempt >= 2) throw new Error(`Could not set up room ${roomCode}`);
+  return resolveRoom(roomCode, requested, attempt + 1);
 }
 
 async function sessionExists(id) {
