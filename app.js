@@ -113,28 +113,36 @@ function zoomSignature(room, isHost) {
 }
 
 // Keep every participant of a room on the same provider.
+// Safe when several people open the same new room at once: only one insert or takeover wins,
+// and everyone else reads the winner's choice.
 async function resolveRoom(roomCode, requested) {
+  const blind = requested === 'blind';
+  const options = Object.keys(enabled).filter((p) => enabled[p]);
+  const provider = blind ? options[crypto.randomInt(options.length)] : requested;
+
+  const [ins] = await pool.query(
+    'INSERT IGNORE INTO rooms (room_code, provider, blind, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())',
+    [roomCode, provider, blind ? 1 : 0],
+  );
+  if (ins.affectedRows === 1) return { provider, blind, created: true };
+
   const [rows] = await pool.query(
     'SELECT provider, blind, created_at FROM rooms WHERE room_code = ?',
     [roomCode],
   );
   const existing = rows[0];
-  const fresh = existing && Date.now() - new Date(existing.created_at).getTime() < cfg.roomTtlHours * 3600e3;
+  const fresh = Date.now() - new Date(existing.created_at).getTime() < cfg.roomTtlHours * 3600e3;
   if (fresh && enabled[existing.provider]) {
     return { provider: existing.provider, blind: Boolean(existing.blind), created: false };
   }
 
-  let provider = requested;
-  const blind = requested === 'blind';
-  if (blind) {
-    const options = Object.keys(enabled).filter((p) => enabled[p]);
-    provider = options[crypto.randomInt(options.length)];
-  }
-  await pool.query(
-    'REPLACE INTO rooms (room_code, provider, blind, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())',
-    [roomCode, provider, blind ? 1 : 0],
+  // Expired, or its provider is no longer configured: take the room over, unless someone just did.
+  const [upd] = await pool.query(
+    'UPDATE rooms SET provider = ?, blind = ?, created_at = UTC_TIMESTAMP() WHERE room_code = ? AND provider = ? AND created_at = ?',
+    [provider, blind ? 1 : 0, roomCode, existing.provider, existing.created_at],
   );
-  return { provider, blind, created: true };
+  if (upd.affectedRows === 1) return { provider, blind, created: true };
+  return resolveRoom(roomCode, requested);
 }
 
 async function sessionExists(id) {

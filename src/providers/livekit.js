@@ -9,7 +9,9 @@ export function createProvider(ui) {
   const isScreen = (pub) => pub.source === Track.Source.ScreenShare;
 
   function cameraTile(participant, isLocal) {
-    return ui.ensureTile(tileId(participant, Track.Source.Camera), participant.name || 'Guest', isLocal);
+    const name = participant.name || 'Guest';
+    // Same label style as zoom.js, so blind-test users can't tell the providers apart.
+    return ui.ensureTile(tileId(participant, Track.Source.Camera), isLocal ? `${name} (you)` : name, isLocal);
   }
 
   async function collectStats(track, acc) {

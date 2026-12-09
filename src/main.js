@@ -155,7 +155,8 @@ async function join(event) {
 
     $('#room-label').textContent = `Room ${session.room}`;
     $('#provider-label').textContent = session.blind ? 'Blind test' : state.provider.name;
-    $('#btn-share').hidden = !state.provider.supportsShare;
+    // In blind rooms, hide provider-only features so the UI doesn't give the provider away.
+    $('#btn-share').hidden = session.blind || !state.provider.supportsShare;
     history.replaceState(null, '', `?room=${encodeURIComponent(session.room)}`);
     show('#call');
 
